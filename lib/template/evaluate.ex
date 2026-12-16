@@ -270,7 +270,7 @@ defmodule Dragon.Template.Evaluate do
           ## TODO: include offset in line count so you can find it in the editor!
           %{file: "nofile", line: line, description: msg} ->
             # minus one to the line because we added a line above
-            abort_nofile_error(template, path, line - 1, msg)
+            abort_nofile_error(template, path, Transmogrify.As.as_int!(line) - 1, msg)
 
           %KeyError{key: key, term: data} ->
             abort_nofile_error(
