@@ -1,9 +1,12 @@
 defmodule Dragon.Tools.Markdown do
   @moduledoc """
-  Wrapper for Markdown library incase future changes happen.
+  Wrapper for Markdown processing.
   """
 
-  # def md_to_html(str) do
-  #   MDEx.new(markdown: str,
-  # end
+  def as_html(content) do
+    MDEx.to_html(content,
+      render: [unsafe: true],
+      extension: [table: true, strikethrough: true, autolink: true]
+    )
+  end
 end

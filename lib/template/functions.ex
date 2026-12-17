@@ -6,6 +6,7 @@ defmodule Dragon.Template.Functions do
   use Dragon.Context
   import Rivet.Utils.Cli.Print
   import Dragon.Template.Evaluate, only: [evaluate_template: 4]
+  alias Dragon.Tools.Markdown
 
   ##############################################################################
   def include(path, args \\ []) do
@@ -22,9 +23,9 @@ defmodule Dragon.Template.Functions do
   def markdownify(x) when is_number(x), do: x
 
   def markdownify(content) do
-    case Earmark.as_html(content) do
-      {:ok, content, _} -> content
-      {:error, msg, deets} -> raise Dragon.AbortError, "markdownify: #{msg}; #{inspect(deets)}"
+    case Markdown.as_html(content) do
+      {:ok, content} -> content
+      {:error, reason} -> raise Dragon.AbortError, "markdownify: #{inspect(reason)}"
     end
   end
 

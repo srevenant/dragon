@@ -30,7 +30,8 @@ defmodule Mix.Tasks.Dragon.Serve do
   def run(args) do
     case parse_options(args, @opts) do
       {opts, [target], []} ->
-        watch = Enum.reduce(opts, [], fn {:watch, path}, acc -> [path | acc] end)
+        # watch = Enum.reduce(opts, [], fn {:watch, path}, acc -> [path | acc] end)
+        watch = Keyword.get_values(opts, :watch)
         Dragon.Serve.start(target, Map.new(opts) |> Map.put(:watch, watch))
 
       {_, args, errs} ->

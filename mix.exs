@@ -38,15 +38,15 @@ defmodule Dragon.MixProject do
   defp deps do
     [
       {:bandit, "~> 1.16"},
+      {:dart_sass, "~> 0.8"},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
-      {:earmark, "~> 1.4"},
-      {:ex_doc, ">= 0.34.0", only: :dev, runtime: false},
+      {:ex_doc, "~> 0.40.5", only: :dev, runtime: false},
       {:file_system, "~> 1.1"},
       {:httpoison, "~> 3.0"},
       {:jason, "~> 1.4"},
+      {:mdex, "~> 0.15.2"},
       {:plug, "~> 1.18"},
       {:rivet_utils, "~> 2.0.4"},
-      {:dart_sass, "~> 0.8"},
 
       # not pretty but required until sass adjusts its dependency
       # {:elixir_make, "~> 0.8.0", override: true},

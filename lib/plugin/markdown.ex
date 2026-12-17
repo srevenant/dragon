@@ -3,6 +3,7 @@ defmodule Dragon.Plugin.Markdown do
   Dragon markdown plugin
   """
   @behaviour Dragon.Plugin
+  alias Dragon.Tools.Markdown
 
   @impl Dragon.Plugin
   def run(_, _, path, _, content) do
@@ -10,9 +11,9 @@ defmodule Dragon.Plugin.Markdown do
       ".md" ->
         newname = Path.rootname(path) <> ".html"
 
-        case Earmark.as_html(content, escape: false) do
-          {:ok, content, _} -> {:ok, newname, content}
-          {:error, _ast, error} -> {:error, error}
+        case Markdown.as_html(content) do
+          {:ok, content} -> {:ok, newname, content}
+          {:error, reason} -> {:error, inspect(reason)}
         end
 
       _ ->

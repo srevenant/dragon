@@ -171,7 +171,8 @@ defmodule Dragon.Tools.File do
 
   # need an os-agnostic way to do this
   def get_true_path(path) do
-    with {p, 0} <- System.cmd("sh", ["-c", "cd #{path} && /bin/pwd -P"]),
+    # System.cmd("sh", ["-c", "cd #{path} && /bin/pwd -P"]),
+    with {p, 0} <- System.cmd("/bin/pwd", ["-P"], cd: path),
          do: {:ok, String.trim(p)}
   end
 end

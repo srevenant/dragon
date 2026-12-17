@@ -233,6 +233,8 @@ defmodule Dragon.Template.Evaluate do
   # side-effect execution frame state management
   defp with_frame(update, inner) do
     try do
+      # consider breaking update.() out from inner.() so after won't pop the
+      # if update has issues.
       update.(Dragon.frame_head()) |> Dragon.frame_push() |> inner.()
     after
       Dragon.frame_pop()
