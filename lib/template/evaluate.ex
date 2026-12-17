@@ -38,7 +38,16 @@ defmodule Dragon.Template.Evaluate do
 
   def processing(file, layout),
     do:
-      stdout([:green, "EEX Template ", :reset, :bright, file, :reset, :light_blue, " (#{layout})"])
+      stdout([
+        :green,
+        "EEX Template ",
+        :reset,
+        :bright,
+        file,
+        :reset,
+        :light_blue,
+        " (#{layout})"
+      ])
 
   ##############################################################################
   # process files with a layout directive slightly differently. First, process

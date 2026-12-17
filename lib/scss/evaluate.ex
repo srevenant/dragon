@@ -13,18 +13,18 @@ defmodule Dragon.Scss.Evaluate do
     with {:ok, path} <- find_file(d.root, file) do
       stdout([:green, "SCSS ", :reset, :bright, file])
 
-      ## TODO: Make a runtime argument for adding this — this will minify
-      ## the CSS after its run. During a separate stage perhaps
-      # Sass.compile_file(path, %{output_style: Sass.sass_style_compressed})
-      case Sass.compile_file(path) do
-        {:ok, content} ->
-          build_path = Path.join(d.build, drop_root(d.root, Path.rootname(path) <> ".css"))
-          stderr([:light_black, "✓ Saving ", :reset, drop_root(d.root, build_path)])
-          write_file(build_path, content)
+      build_path = Path.join(d.build, drop_root(d.root, Path.rootname(path) <> ".css"))
 
-        {:error, reason} ->
-          error("Error processing #{path}\n")
-          stderr([reason])
+      makedirs_for_file(build_path)
+
+      args = [Path.expand(path), Path.expand(build_path)]
+
+      case DartSass.install_and_run(:dragon, args) do
+        0 ->
+          stderr([:light_black, "✓ Saving ", :reset, drop_root(d.root, build_path)])
+
+        status ->
+          error("Error processing #{path} (exit status: #{status})")
           abort("Cannot continue")
       end
 

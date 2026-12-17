@@ -13,8 +13,11 @@ defmodule Dragon.Tools.Dict do
           IO.inspect(value, label: "---DATA2")
           raise ArgumentError
         end
+
         Map.put(dict, key, Map.merge(d, value))
-      _ -> Map.put(dict, key, value)
+
+      _ ->
+        Map.put(dict, key, value)
     end
   end
 

@@ -32,7 +32,7 @@ defmodule Mix.Tasks.Dragon.New do
   """)
 
   embed_template(:main_scss, """
-  @import "included";
+  @use "included";
   """)
 
   embed_template(:included_scss, """

@@ -46,10 +46,10 @@ defmodule Dragon.MixProject do
       {:jason, "~> 1.4"},
       {:plug, "~> 1.18"},
       {:rivet_utils, "~> 2.0.4"},
-      {:sass, "~> 3.6.4"},
+      {:dart_sass, "~> 0.8"},
 
       # not pretty but required until sass adjusts its dependency
-      {:elixir_make, "~> 0.8.0", override: true},
+      # {:elixir_make, "~> 0.8.0", override: true},
       {:transmogrify, "~> 2.0.2"},
       {:yaml_elixir, "~> 2.13"}
     ]
