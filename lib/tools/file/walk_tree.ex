@@ -25,13 +25,6 @@ defmodule Dragon.Tools.File.WalkTree do
   file extension. Match is a dictionary where the value is a handler function,
   and the key is a regex or string, where ignore is simply a list.
   """
-  @opts %{
-    match: %{},
-    ignore: [~r{^\.}],
-    follow_meta: false,
-    in_meta: false,
-    no_match: &no_match/3
-  }
 
   def walk_tree(dragon, path, cfg) when is_list(cfg),
     do: walk_tree_(dragon, path, normal_opts(cfg))
@@ -80,7 +73,18 @@ defmodule Dragon.Tools.File.WalkTree do
 
   ##############################################################################
   defp normal_opts(cfg) do
-    opts = Map.merge(@opts, Map.new(cfg))
+    opts =
+      Map.merge(
+        %{
+          match: %{},
+          ignore: [~r{^\.}],
+          follow_meta: false,
+          in_meta: false,
+          no_match: &no_match/3
+        },
+        Map.new(cfg)
+      )
+
     Map.replace(opts, :match, Enum.to_list(opts.match))
   end
 

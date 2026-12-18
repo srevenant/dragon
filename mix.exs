@@ -4,7 +4,7 @@ defmodule Dragon.MixProject do
   def project do
     [
       app: :dragon,
-      version: "1.4.0",
+      version: "1.4.1",
       elixir: "~> 1.18",
       description:
         "Content Management System for static sites, like Jekyll but with elixir/eex rather than liquid templates",
