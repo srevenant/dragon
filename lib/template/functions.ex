@@ -5,17 +5,15 @@ defmodule Dragon.Template.Functions do
   import Dragon.Tools.File, only: [drop_root: 3, find_file: 2]
   use Dragon.Context
   import Rivet.Utils.Cli.Print
-  import Dragon.Template.Evaluate, only: [evaluate_template: 4]
+  import Dragon.Template.Evaluate, only: [evaluate_template: 4, include_file: 4]
   alias Dragon.Tools.Markdown
+  alias Dragon.Frame
 
   ##############################################################################
   def include(path, args \\ []) do
-    with {:ok, path, _} <- fix_path(path) do
-      case Dragon.Template.Evaluate.include_file(path, Dragon.get!(), :inline, args) do
-        {:error, error} -> abort(error)
-        {:ok, _, _, content} -> content
-      end
-    end
+    with {:ok, path, _} <- fix_path(path),
+         {:ok, _, _, content} <- include_file(path, Dragon.get!(), :inline, args),
+         do: content
   end
 
   ##############################################################################
@@ -49,7 +47,7 @@ defmodule Dragon.Template.Functions do
   """
   def canonical_path() do
     with {:ok, root} <- Dragon.get(:root),
-         %{origin: origin} = head <- Dragon.frame_head() do
+         %Frame{origin: origin} = head <- Dragon.frame_head() do
       path = drop_root(root, origin, absolute: true)
 
       path =
@@ -176,7 +174,7 @@ defmodule Dragon.Template.Functions do
   defp fix_relative_path("/" <> path, _), do: {:ok, path}
 
   defp fix_relative_path(path, root) do
-    with %{this: parent} <- Dragon.frame_head() do
+    with %Frame{this: parent} <- Dragon.frame_head() do
       {:ok, drop_root(root, parent, absolute: false) |> Path.dirname() |> Path.join(path)}
     end
   end
@@ -190,7 +188,7 @@ defmodule Dragon.Template.Functions do
   @isotime "%Y-%m-%dT%H:%M:%SZ"
   def date(d, fmt \\ @isotime)
 
-  def date(d, fmt) when is_binary(d) do
+  def date(d, fmt) when is_binary(d) and is_binary(fmt) do
     case DateTime.from_iso8601(d) do
       {:ok, d, _} ->
         date(d, fmt)
@@ -200,11 +198,7 @@ defmodule Dragon.Template.Functions do
     end
   end
 
-  def date(d, fmt) do
-    with {:ok, date} <- Calendar.strftime(d, fmt) do
-      date
-    end
-  end
+  def date(d, fmt) when is_binary(fmt), do: Calendar.strftime(d, fmt)
 
   ##############################################################################
   def datefrom(f, fmt \\ @isotime)
@@ -234,7 +228,9 @@ defmodule Dragon.Template.Functions do
   def get_collection_index(key), do: Dragon.get!(:data)[String.to_atom("#{key}_index")]
 
   def get_collection_key(), do: Dragon.frame_head() |> get_collection_key()
-  def get_collection_key(%{origin: origin}), do: Dragon.Data.Collection.collection_key(origin)
+
+  def get_collection_key(%Frame{origin: origin}),
+    do: Dragon.Data.Collection.collection_key(origin)
 
   def get_collection_key(path) when is_binary(path) do
     root = Dragon.get!(:root)

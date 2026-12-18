@@ -6,6 +6,7 @@ defmodule Dragon.Template.Evaluate do
   import Dragon.Tools.File
   # Todo: after moved to Transmogrify remove import
   import Transmogrify.As
+  alias Dragon.Frame
 
   @moduledoc """
   Core heart of evaluating EEX Templates.
@@ -55,20 +56,20 @@ defmodule Dragon.Template.Evaluate do
   # the layout template, sending the current output into that as a page
   # argument (@page.content)
   defp origin_frame(d, path, layout, func) do
-    with_frame(
-      fn
-        nil ->
-          %{origin: path, prev: nil, this: nil, page: nil}
+    case Dragon.frame_head() do
+      nil ->
+        frame = Dragon.frame_push(%Frame{origin: path})
 
-        _existing ->
-          raise Dragon.AbortError,
-            message: "Starting new execution frame but an existing one still exists!"
-      end,
-      fn frame ->
-        processing(drop_root(d.root, path), layout)
-        func.(frame)
-      end
-    )
+        try do
+          processing(drop_root(d.root, path), layout)
+          func.(frame)
+        after
+          Dragon.frame_pop()
+        end
+
+      _existing ->
+        abort("Starting new execution frame but an existing one still exists!")
+    end
   end
 
   def evaluate(
@@ -98,6 +99,13 @@ defmodule Dragon.Template.Evaluate do
 
   def evaluate({:ok, headers, path, offset, _}, :layout, %Dragon{} = d, args) when is_map(args),
     do: evaluate_frame(path, offset, headers, d, args)
+
+  # def evaluate({:ok, headers, path, offset, _}, :layout, %Dragon{} = d, args) when is_map(args) do
+  #   case evaluate_frame(path, offset, headers, d, args) do
+  #     {:ok, _, _, _} = p -> p
+  #     {:error, _} = p -> p
+  #   end
+  # end
 
   def evaluate({:error, reason}, _, _, _), do: abort("Unable to continue: #{reason}")
 
@@ -151,7 +159,7 @@ defmodule Dragon.Template.Evaluate do
 
     parent_page =
       if is_nil(page) do
-        Map.get(Dragon.frame_head() || %{}, :page) || %{}
+        Map.get(Dragon.frame_head() || %Frame{}, :page) || %Frame{}
       else
         page
       end
@@ -230,37 +238,28 @@ defmodule Dragon.Template.Evaluate do
     Dragon.Tools.File.write_file(file, content)
   end
 
-  # side-effect execution frame state management
-  defp with_frame(update, inner) do
-    try do
-      # consider breaking update.() out from inner.() so after won't pop the
-      # if update has issues.
-      update.(Dragon.frame_head()) |> Dragon.frame_push() |> inner.()
-    after
-      Dragon.frame_pop()
-    end
-  end
-
   ##############################################################################
+  @spec evaluate_template(Dragon.t(), String.t(), String.t(), map()) :: {:ok, String.t()}
   def evaluate_template(%Dragon{imports: imports}, path, template, env) do
-    with_frame(
-      fn
-        nil ->
-          raise Dragon.AbortError, message: "Mid-frame execution without parent?"
-
-        frame ->
-          %{
-            frame
-            | prev: Map.get(frame, :this),
+    case Dragon.frame_head() do
+      %Frame{} = parent ->
+        frame =
+          Dragon.frame_push(%Frame{
+            parent
+            | prev: parent.this,
               this: path,
-              # drop content—that shouldn't go into frame state
-              page: (Map.get(env, :page) || %{}) |> Map.delete(:content)
-          }
-      end,
-      fn frame ->
-        exec_frame(frame, imports, path, template, env)
-      end
-    )
+              page: Map.delete(Map.get(env, :page) || %{}, :content)
+          })
+
+        try do
+          exec_frame(frame, imports, path, template, env)
+        after
+          Dragon.frame_pop()
+        end
+
+      nil ->
+        abort("Mid-frame execution without parent?")
+    end
   end
 
   def error_message(%{message: msg}) when not is_nil(msg), do: msg

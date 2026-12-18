@@ -19,6 +19,22 @@ defmodule Dragon do
     %{when: "posteval", module: "Dragon.Plugin.Markdown"}
   ]
 
+  defmodule Frame do
+    @moduledoc """
+    Execution context for a template.
+    """
+
+    # @enforce_keys [:origin]
+    defstruct [:origin, :prev, :this, :page]
+
+    @type t :: %__MODULE__{
+            origin: String.t(),
+            prev: String.t() | nil,
+            this: String.t() | nil,
+            page: map() | nil
+          }
+  end
+
   defstruct root: ".",
             build: "_build",
             layouts: ["_lib/layout"],
@@ -41,7 +57,7 @@ defmodule Dragon do
           plugins: list(map()) | map(),
           files: %{(path :: String.t()) => atom()},
           opts: %{atom() => any()},
-          frames: list()
+          frames: list(Frame.t())
         }
 
   def start_link(init), do: GenServer.start_link(__MODULE__, init, name: __MODULE__)
@@ -69,8 +85,13 @@ defmodule Dragon do
   end
 
   # frame / execution stack management
-  def frame_push(value), do: GenServer.call(__MODULE__, {:frame_push, value})
+  @spec frame_push(Frame.t()) :: Frame.t()
+  def frame_push(%Frame{} = value), do: GenServer.call(__MODULE__, {:frame_push, value})
+
+  @spec frame_pop() :: :ok
   def frame_pop(), do: GenServer.call(__MODULE__, :frame_pop)
+
+  @spec frame_head() :: Frame.t() | nil
   def frame_head(), do: GenServer.call(__MODULE__, :frame_head)
 
   ##############################################################################
