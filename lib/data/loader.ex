@@ -1,59 +1,55 @@
 defmodule Dragon.Data.Loader do
   @moduledoc """
-  Load data from an elixir module... still cannot handle variable deps,
-  as Mix.install doesn't want to run from within Mix :table_flip:
+  Load data from an Elixir source file or compiled module.
   """
 
   use Dragon.Context
   import Dragon.Tools.Dict
-  import Dragon.Tools.File, only: [drop_root: 2, find_file: 2]
+  import Dragon.Tools.File, only: [find_file: 2]
   import Dragon.Data, only: [data_path: 2]
 
-  def load(%Dragon{} = dragon, %{type: "loader", path: path, into: into}) do
-    stdout([:green, "Loader ", :reset, :bright, drop_root(dragon.root, path)])
+  @callback load(Dragon.t()) :: {:ok, term()} | {:error, term()}
+
+  def load(%Dragon{} = dragon, %{into: into} = args) do
+    module = resolve(dragon, args)
     into = data_path(dragon.root, into)
 
-    with {:ok, path} <- find_file(dragon.root, path),
-         {:error, reason} <- run_loader(dragon, path, into) do
-      abort(reason)
+    stdout([:green, "Loader ", :reset, :bright, "#{inspect(module)}.load/1"])
+
+    if not function_exported?(module, :load, 1) do
+      abort("Loader #{inspect(module)} does not export load/1")
+    end
+
+    case module.load(dragon) do
+      {:ok, data} -> put_into(dragon, [:data] ++ into, data)
+      {:error, reason} -> abort("Loader #{inspect(module)} failed: #{inspect(reason)}")
+      other -> abort("Invalid result from #{inspect(module)}: #{inspect(other)}")
     end
   end
 
   def load(%Dragon{}, args), do: abort("Invalid loader args: #{inspect(args)}")
 
-  defp run_loader(dragon, path, into) do
-    if File.exists?(path) do
-      case Code.eval_file(path) do
-        {{:module, module, _, _}, _} ->
-          if Kernel.function_exported?(module, :load, 1) do
-            stdout([:green, "Loader ", :reset, :bright, "#{module}.load/1"])
+  ##############################################################################
+  ##
+  ## load from modules `module:` or data files with `path:`
+  ##
+  defp resolve(_, %{module: _, path: _}), do: abort("Loader cannot specify both module and path")
 
-            case module.load(dragon) do
-              {:ok, data} ->
-                put_into(dragon, [:data] ++ into, data)
-
-              {:error, _} = pass ->
-                pass
-
-              error ->
-                IO.inspect(error, label: "Invalid Result")
-                {:error, "Invalid result from Loader"}
-            end
-          else
-            {:error, "Loader module #{module} does not have load/1 function"}
-          end
-
-        error ->
-          IO.inspect(error, label: "Load Error")
-          {:error, "Cannot load file '#{path}': Invalid contents"}
-      end
-    else
-      {:error, "Cannot find file '#{path}'"}
-    end
-
-    # rescue
-    #   error ->
-    #     IO.inspect(error)
-    #     {:error, "Cannot load file '#{path}': #{error.description}"}
+  defp resolve(_, %{module: name}) when is_binary(name) do
+    String.to_existing_atom("Elixir.#{name}")
+  rescue
+    ArgumentError -> abort("Unknown loader module: #{name}")
   end
+
+  defp resolve(dragon, %{path: path}) do
+    with {:ok, path} <- find_file(dragon.root, path),
+         {{:module, module, _, _}, _} <- Code.eval_file(path) do
+      module
+    else
+      {:error, reason} -> abort(reason)
+      _ -> abort("Invalid loader file: #{path}")
+    end
+  end
+
+  defp resolve(_, args), do: abort("Invalid loader source: #{inspect(args)}")
 end

@@ -53,30 +53,36 @@ defmodule Dragon.Serve.Watcher do
       sliced = String.slice(path, rx..-1//1)
       prefix = String.slice(sliced, 0..bx//1)
       # this shouldn't ever error, but just to be safe
-      if prefix == build do
-        :none
-      else
-        with {:ok, target} <- Dragon.Tools.File.find_file(root, sliced) do
-          cond do
-            target == Path.join(root, "_dragon.yml") ->
-              :rebuild
+      cond do
+        prefix == build ->
+          :none
 
-            File.dir?(target) ->
-              :none
+        Path.extname(sliced) in [".ex", ".exs"] and
+            Dragon.Compile.affected?(Dragon.get!(), Path.join(root, sliced)) ->
+          :rebuild
 
-            is_meta?(target) ->
-              {:ok, dpaths} = Dragon.get(:data_paths)
-
-              if String.starts_with?(target, Map.keys(dpaths)) do
+        true ->
+          with {:ok, target} <- Dragon.Tools.File.find_file(root, sliced) do
+            cond do
+              target == Path.join(root, "_dragon.yml") ->
                 :rebuild
-              else
-                :all
-              end
 
-            true ->
-              {:only, target}
+              File.dir?(target) ->
+                :none
+
+              is_meta?(target) ->
+                {:ok, dpaths} = Dragon.get(:data_paths)
+
+                if String.starts_with?(target, Map.keys(dpaths)) do
+                  :rebuild
+                else
+                  :all
+                end
+
+              true ->
+                {:only, target}
+            end
           end
-        end
       end
     end
   end

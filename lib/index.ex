@@ -45,7 +45,10 @@ defmodule Dragon do
             files: %{},
             opts: %{},
             # execution frames
-            frames: []
+            frames: [],
+            compile: [],
+            # part of getting the watcher to know what to watch for; future TBD
+            compiled_files: MapSet.new()
 
   @type t :: %Dragon{
           root: String.t(),
@@ -57,7 +60,9 @@ defmodule Dragon do
           plugins: list(map()) | map(),
           files: %{(path :: String.t()) => atom()},
           opts: %{atom() => any()},
-          frames: list(Frame.t())
+          frames: list(Frame.t()),
+          compile: [String.t()],
+          compiled_files: MapSet.t(String.t())
         }
 
   def start_link(init), do: GenServer.start_link(__MODULE__, init, name: __MODULE__)
@@ -98,32 +103,34 @@ defmodule Dragon do
   # note: Dragon state is immutable after being initialized. It's only a
   # standalone server/process for easy reference when processes lose context
 
-  @doc false
+  # NOTE: 1.1 adds in `compile:`
+  @config_versions [1.1, "1.1", 1.0, "1.0"]
   def handle_call({:configure, root}, _, state) do
     Application.put_env(:dragon, :from, root)
 
     case Dragon.Tools.File.find_index_file(root, @config_file) do
       {:ok, path} ->
         case YamlElixir.read_all_from_file(path) do
-          {:ok, [%{"version" => 1.0} = config]} ->
+          {:ok, [%{"version" => version} = config]} when version in @config_versions ->
             root = Path.dirname(path)
 
-            dragon =
+            try do
               struct(__MODULE__, Transmogrify.transmogrify(config))
               |> update_paths(root)
+              |> Dragon.Compile.all()
               |> update_imports()
               |> update_plugins()
-
-            try do
-              Dragon.Data.load_data(dragon)
+              |> Dragon.Data.load_data()
             rescue
-              error in Dragon.AbortError ->
-                {:error, error.message}
+              error in Dragon.AbortError -> {:error, error.message}
             end
             |> case do
               {:error, msg} -> {:reply, {:error, msg}, state}
               {:ok, %Dragon{} = dragon} -> {:reply, {:ok, dragon}, dragon}
             end
+
+          {:ok, [%{"version" => version}]} ->
+            {:reply, {:error, "Unsupported Dragon version: #{inspect(version)}"}, state}
 
           {:error, %{message: msg}} ->
             {:reply, {:error, "Error reading Dragon Config (#{path}): #{msg}"}, state}

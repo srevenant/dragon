@@ -145,9 +145,14 @@ defmodule Dragon.Tools.File do
   accordingly. If it begins with the dragon header, consider it a dragon
   template. Otherwise look at the file extension.
   """
+  # notice existing compiled exs files
   def scan_file(dragon, path, _) do
-    with {:ok, type, rel_path} <- file_type(dragon.root, path) do
-      put_into(dragon, [:files, type, rel_path], [])
+    if MapSet.member?(dragon.compiled_files, Path.expand(path)) do
+      dragon
+    else
+      with {:ok, type, rel_path} <- file_type(dragon.root, path) do
+        put_into(dragon, [:files, type, rel_path], [])
+      end
     end
   end
 

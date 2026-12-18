@@ -4,7 +4,7 @@ defmodule Dragon.MixProject do
   def project do
     [
       app: :dragon,
-      version: "1.3.5",
+      version: "1.4",
       elixir: "~> 1.18",
       description:
         "Content Management System for static sites, like Jekyll but with elixir/eex rather than liquid templates",
@@ -46,6 +46,7 @@ defmodule Dragon.MixProject do
       {:jason, "~> 1.4"},
       {:mdex, "~> 0.15.2"},
       {:plug, "~> 1.18"},
+      {:req, "~> 0.7"},
       {:rivet_utils, "~> 2.0.4"},
 
       # not pretty but required until sass adjusts its dependency
